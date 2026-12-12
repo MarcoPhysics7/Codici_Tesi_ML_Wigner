@@ -1,16 +1,57 @@
+# Machine Learning Classification of Wigner Functions
 
-Created on Wed Jul  2 11:47:21 2025
-@author: marcoascari
+Code for my **Bachelor's thesis in Physics** (University of Milan, 2025).
 
-The repository contains all the code I developed for my bachelor thesis.
-It's the framework for the study of image classification about Wigner quasiprobability distrubutions for Fock states superpositions, helpful for quantum state tomography.
-Code organization:
-- dataset_winger_pulito -> creates from scratch the dataset of the Wigner functions as 2D images.
-- dataset_wigner_noisy_grid -> creates noisy(blurred) images to test the robustness of Machine Learning models I used.
-- dataset_mixed -> creates the images of mixed quantum states (original states mixed with vacuum) to simulate Quantum decoherence in first approximation.
-- files Nameofthemodel_SEARCH -> used for hyperparameter optimization (can be improved soon). I used a grid search. Training and validation processes are done in this code.
-- files TestNameofthemodelRumore -> test the models on blurred and mixed Wigner functions.
+The **Wigner function** is a quasi-probability distribution that fully describes a quantum state in phase space,
+and it is what quantum state tomography reconstructs from measurements. This project asks:
+**can a machine-learning model look at an image of a Wigner function and tell which states it is made of?**
 
-Machine Learning models used: Multilayer Perceptron, 2D convolutional neural networks, Random Forest
+I generate the data from scratch, train three kinds of classifiers, and test how well they hold up
+when the images are corrupted by noise or by decoherence.
 
+## 🔬 The problem
 
+- **States:** random superpositions of Fock states |0⟩ … |n_max⟩, with coefficients drawn from the Haar measure (via random unitaries).
+- **Classes:** 10 families, n_max = 1 … 10. The task is to predict n_max from the image (10-class classification).
+- **Data:** 1,500 states per family, Wigner functions computed with QuTiP on phase-space grids of 10×10 up to 100×100 pixels.
+- **Robustness tests:**
+  - *Gaussian noise* on the phase-space grid, for increasing standard deviations;
+  - *Mixed states*: the original state mixed with the vacuum, for increasing vacuum fractions, as a first-order model of decoherence.
+
+## 🧠 Models
+
+| Model | Library | Notes |
+|---|---|---|
+| Multilayer Perceptron (MLP) | scikit-learn | Grid search (activation, learning rate, batch size), 5-fold CV, early stopping |
+| Convolutional Neural Network (2D CNN) | PyTorch | Grid search (activation, learning rate, batch size, filters, kernel size), 5-fold CV, early stopping |
+| Random Forest | scikit-learn | Grid search (depth, max features, split criterion), 5-fold CV |
+
+## 📁 Code organisation
+
+| File | Purpose |
+|---|---|
+| `dataset_wigner_pulito.py` | Builds the clean dataset: Wigner matrices (`.npy`), images (`.png`) and Fock coefficients (`.txt`) |
+| `Analisi_coefficienti_statiHaar.py` | Checks the Haar-random coefficients: ⟨\|c_n\|²⟩ ≈ 1/(N+1) for each family |
+| `dataset_wigner_noisy_grid.py` | Test sets with Gaussian noise on the phase-space grid |
+| `dataset_mixed.py` | Test sets of states mixed with the vacuum |
+| `MLP_Search.py`, `CNN_Search.py`, `RandomForest_Search.py` | Hyperparameter search, training, validation and test of each model; the best model is saved |
+| `Test<Model>gaussnoisey.py` | Tests the saved models on the noisy datasets |
+| `Test<Model>mixnoisey.py` | Tests the saved models on the mixed-state datasets |
+
+## ⚙️ How to run
+
+```bash
+pip install numpy matplotlib qutip scikit-learn torch tqdm joblib
+
+python dataset_wigner_pulito.py        # 1. generate the clean dataset (folder dataset_wigner/)
+python CNN_Search.py                   # 2. train a model (also MLP_Search.py, RandomForest_Search.py)
+python dataset_wigner_noisy_grid.py    # 3. generate the noisy test sets
+python dataset_mixed.py                #    and the mixed-state test sets
+python TestCNNgaussnoisey.py           # 4. evaluate robustness (likewise for the other models)
+```
+
+Parameters such as image resolution, number of samples and number of families are set at the top of each script.
+
+## 🛠️ Stack
+
+Python · QuTiP · NumPy · PyTorch · scikit-learn · Matplotlib
